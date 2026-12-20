@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+node_modules/
+.local/
+data/
+runtime/
+*.sqlite*
+*.duckdb*
+*.db
+*.parquet
+*.log
