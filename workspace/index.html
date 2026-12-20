@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Web-Trade · 行情回放</title>
+<link rel="stylesheet" href="style.css">
+<header>
+  <div class="logo"><i></i><i></i><i></i></div><b>Web-Trade</b>
+  <strong>行情回放</strong><span class="spacer"></span>
+  <span id="mode">未加载</span><button id="scan">查找旧工程</button><button id="open" class="primary">导入本地数据</button>
+</header>
+<main>
+  <section id="empty"><div class="logo"><i></i><i></i><i></i></div>
+    <h1>从一组题材开始回放</h1>
+    <p>选择通达信日线目录与自定义板块，按交易日查看成交占比、相对强度和个股走势。</p>
+    <button id="start" class="primary">选择本地数据</button>
+    <p>只读 · 数据仅保留在当前页面，刷新后清除</p>
+  </section>
+  <div id="board" hidden>
+    <div class="toolbar">
+      <button id="prev" aria-label="上一交易日">‹</button>
+      <input id="date" aria-label="回放截止日" type="date">
+      <button id="next" aria-label="下一交易日">›</button>
+      <button id="latest">回到最新</button>
+      <span id="clock"></span><span class="spacer"></span>
+      <span id="scope"></span>
+    </div>
+    <section id="stats"></section>
+    <div class="grid">
+      <section class="left">
+        <div class="head"><h2>题材排行</h2><select id="sort" aria-label="排序">
+          <option value="share">成交占比</option><option value="breadth">跑赢比例</option><option value="ret">当日涨幅</option><option value="amount">成交额</option><option value="up">上涨家数</option><option value="delta">占比变化</option><option value="ratio">额比前5日</option>
+          <option value="rs3">3日超额</option><option value="rs5">5日超额</option><option value="rs10">10日超额</option>
+        </select></div>
+        <div class="labels row"><span>题材 / 有效数</span><span id="metric"></span></div>
+        <div class="scroll" id="ranks"></div>
+      </section>
+      <section class="center">
+        <div class="head"><h2 id="stock"></h2><span id="code"></span><span class="spacer"></span>
+          <select id="zoom" aria-label="显示交易日数"><option>20</option><option selected>60</option><option>120</option><option>250</option></select> 日
+        </div>
+        <div id="quote"></div>
+        <div id="ohlc"></div>
+        <div id="canvasBox"><canvas id="chart" aria-label="日K、成交量额与归一化走势"></canvas></div>
+        <div class="legend"><span>归一化 100</span><b>个股</b><b>题材等权</b><b>沪深300</b>
+          <span class="spacer"></span><select id="volume" aria-label="量额切换"><option value="amount">成交额</option><option value="volume">成交量</option></select></div>
+      </section>
+      <section class="right">
+        <div class="head"><h2 id="group"></h2><small id="size"></small></div>
+        <div id="detail"></div>
+        <div class="labels member"><span>成分股</span><span>收盘</span><span>涨幅 ↓</span></div>
+        <div class="scroll" id="members"></div>
+      </section>
+    </div>
+    <input id="timeline" type="range" min="0" aria-label="逐日回放轴">
+    <footer><span id="warning"></span><span>← → 交易日　↑ ↓ 个股　[ ] 题材　滚轮缩放</span></footer>
+    <details><summary>统计口径与数据检查</summary><p id="check"></p><p id="issues"></p>
+      <p>成交占比按当日成交额计算，变化相对上日，单位为百分点 (pp)。额比为当日成交额除以前五个基准交易日的平均成交额，成员缺失可能改变可比范围。分母是所载沪深主板代码范围内的有效成交额（缺任一市场时占比留空），含可能的 ST，未校验全市场完整性。跨题材汇总按市场和代码去重。跑赢比例以当日收益严格高于沪深300的有效成员计。</p>
+      <p>超额为成员区间收益等权均值减同期基准收益（百分点）。仅检查两端有效性，按基准交易日对齐。下图以窗口首日为100，题材以相邻交易日均有效的成员按日等权连乘，断档后停止累计。零量零额仅标疑停，缺行不推断停牌。原始价格可能受除权影响。</p>
+    </details>
+  </div>
+</main>
+<dialog id="importer">
+  <div class="head"><h2>导入通达信行情</h2><button id="close">关闭</button></div>
+  <p>仅在浏览器本地读取。浏览器可能提示“上传”，本页不会发送文件。</p>
+  <label>1　选择通达信安装目录下的 vipdoc 文件夹
+    <input type="file" webkitdirectory multiple id="folder"></label>
+  <p>需包含沪深日线和 sh000300.day。读取最近 260 条记录。</p>
+  <label>2　选择多个题材文件（可多选）
+    <input type="file" id="groups" multiple accept=".blk,.csv"></label>
+  <p>T0002 / blocknew 下的 .blk，或 UTF-8 CSV，每行如「电网,sh600000,示例公司」。也可直接选接续包解压出的 groups.csv。仅支持静态分组。</p>
+  <button id="load" class="primary">读取行情</button> <span id="message" role="status"></span>
+</dialog>
+<script src="market.js"></script>
+<dialog id="finder">
+<div class="head"><h2>查找旧工程</h2><button id="dismiss">关闭</button></div>
+<p>选择旧工程的父文件夹。仅匹配相对文件名，不打开文件，不联网。文件较多时建议先选一个候选子目录。</p>
+<input type="file" webkitdirectory multiple id="root">
+<pre id="report"></pre>
+</dialog>
+<script src="app.js"></script>
+</html>

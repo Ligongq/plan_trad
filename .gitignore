@@ -12,3 +12,7 @@ runtime/
 *.db
 *.parquet
 *.log
+*.day
+*.blk
+groups.csv
+*.private.html
