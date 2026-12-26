@@ -1,6 +1,6 @@
 # plan_trad
 
-**本机行情入口** · [StockDB 启动与验证](integration/StockDB.md) · v0.1.0-alpha.3。
+**本机行情入口** · [完整应用构建及试用](integration/README.md) · [Alpha 3 预览包](integration/StockDB.md)。
 
 Web-Trade · A 股行情研究和历史回放。此仓库跟踪自主开发任务与上游参考版本，自 v0.1.0-alpha.2 起 在作者 React 应用内提供行情回放。
 

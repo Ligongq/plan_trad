@@ -9,7 +9,9 @@ src = base.parent / 'workspace'
 root = Path(sys.argv[1]).resolve()
 def git(*args):
     return subprocess.check_output(['git','-C',str(root),*args],text=True).strip()
-if git('rev-parse','HEAD') != '83294caed618e69d77523effaad5a29bfa47b288' or git('status','--porcelain'):
+revision=git('rev-parse','HEAD')
+if revision not in {'83294caed618e69d77523effaad5a29bfa47b288',
+                    '47e1b89f3c5428e65f332a5e3d38603f652bc783'} or git('status','--porcelain'):
     sys.exit('Expected a clean disposable checkout of the pinned upstream revision')
 if root == (base.parent/'upstream/Vibe-Trading').resolve():
     sys.exit('Create an independent checkout first')
@@ -27,12 +29,17 @@ def edit(rel,old,new):
 
 edit('router.tsx','const Home = lazy','const WebTrade = lazy(() => import("@/pages/webtrade/WebTrade"));\nconst Home = lazy')
 edit('router.tsx','    children: [','    children: [\n      { path: "/web-trade", element: wrap(WebTrade) },')
-edit('components/layout/navigation.ts','    { id: "alphaZoo"', '    { id: "webTrade", to: "/web-trade", icon: CandlestickChart },\n    { id: "alphaZoo"')
-edit('components/layout/__tests__/Navigation.test.tsx','["/alpha-zoo",','["/web-trade", "/alpha-zoo",')
-edit('components/layout/__tests__/Navigation.test.tsx','toHaveLength(13)','toHaveLength(14)')
+if revision == '83294caed618e69d77523effaad5a29bfa47b288':
+    edit('components/layout/navigation.ts','    { id: "alphaZoo"', '    { id: "webTrade", to: "/web-trade", icon: CandlestickChart },\n    { id: "alphaZoo"')
+    edit('components/layout/__tests__/Navigation.test.tsx','["/alpha-zoo",','["/web-trade", "/alpha-zoo",')
+    edit('components/layout/__tests__/Navigation.test.tsx','toHaveLength(13)','toHaveLength(14)')
+else:
+    edit('components/layout/navigation.ts','import { FlaskConical','import { CandlestickChart, FlaskConical')
+    edit('components/layout/navigation.ts','  { id: "alphaZoo"', '  { id: "webTrade", to: "/web-trade", icon: CandlestickChart },\n  { id: "alphaZoo"')
 langs=[('en',['Market replay','Explore local daily bars and theme breadth.','Select the vipdoc folder and static groups to begin.']),
                     ('zh-CN',['行情回放','查看本地日线、题材成交占比和相对强度。','选择通达信 vipdoc 和静态分组。此版本尚未接入旧版回测任务。'])]
-langs.extend((key,langs[0][1]) for key in ['de','ar','es','fa','id','ja','ko','pt-BR','tr'])
+langs.extend((path.stem,langs[0][1]) for path in sorted((front/'i18n/locales').glob('*.json'))
+             if path.stem not in {'en','zh-CN','tsconfig'})
 for lang,values in langs:
     path=front/'i18n/locales'/(lang+'.json')
     obj=json.loads(path.read_text(encoding='utf8'))

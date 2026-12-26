@@ -24,7 +24,7 @@ def read_daily(code, pattern):
         raise ValueError("代码或日期无效")
     conn = http.client.HTTPConnection("127.0.0.1", DB_PORT, timeout=8)
     try:
-        query = urlencode({"cmd":"get", "t":f"日k:{code}:{pattern}"})
+        query = urlencode({"cmd":"get", "t":f"日k:{code}:{pattern}", "json":1})
         conn.request("GET", "/?"+query)
         response = conn.getresponse()
         if response.status != 200:
@@ -64,7 +64,7 @@ def normalize(payload, code):
             o,h,l,c,v,a=values
             if v==a==0:
                 bar={"status":"零成交 / 疑停"}
-            elif not v or not a or not l or h<max(o,c) or l>min(o,c):
+            elif min(o,h,l,c)<=0 or h<max(o,c,l) or l>min(o,c) or not v or not a:
                 raise ValueError("OHLC 或量额异常")
             else:
                 bar=dict(o=o,h=h,l=l,c=c,volume=v,amount=a,status="ok")
