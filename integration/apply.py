@@ -34,10 +34,16 @@ if revision == '83294caed618e69d77523effaad5a29bfa47b288':
     edit('components/layout/__tests__/Navigation.test.tsx','["/alpha-zoo",','["/web-trade", "/alpha-zoo",')
     edit('components/layout/__tests__/Navigation.test.tsx','toHaveLength(13)','toHaveLength(14)')
 else:
-    edit('components/layout/navigation.ts','import { FlaskConical','import { CandlestickChart, FlaskConical')
+    edit('components/layout/navigation.ts','import { FlaskConical','import { CandlestickChart, ListChecks, FlaskConical')
     edit('components/layout/navigation.ts','  { id: "alphaZoo"', '  { id: "webTrade", to: "/web-trade", icon: CandlestickChart },\n  { id: "alphaZoo"')
+    edit('components/layout/navigation.ts', '  { id: "reports"', '  { id: "legacyBacktests", to: "/legacy-backtests", icon: ListChecks },\n  { id: "reports"')
+    edit('components/layout/SidebarNavigation.tsx', '["projects", "news", "portfolio", "scheduled"]',
+         '["projects", "news", "portfolio", "scheduled", "legacyBacktests"]')
+    edit('router.tsx', 'const WebTrade = lazy', 'const LegacyBacktests = lazy(() => import("@/pages/LegacyBacktests"));\nconst WebTrade = lazy')
+    edit('router.tsx', '      { path: "/web-trade"', '      { path: "/legacy-backtests", element: wrap(LegacyBacktests) },\n      { path: "/web-trade"')
+    changes[front/'pages/LegacyBacktests.tsx'] = (base/'LegacyBacktests.tsx').read_text(encoding='utf8')
 langs=[('en',['Market replay','Explore local daily bars and theme breadth.','Select the vipdoc folder and static groups to begin.']),
-                    ('zh-CN',['行情回放','查看本地日线、题材成交占比和相对强度。','选择通达信 vipdoc 和静态分组。此版本尚未接入旧版回测任务。'])]
+                    ('zh-CN',['行情回放','查看本地日线、题材成交占比和相对强度。','载入分组后连接本机 StockDB，或导入通达信 vipdoc。'])]
 langs.extend((path.stem,langs[0][1]) for path in sorted((front/'i18n/locales').glob('*.json'))
              if path.stem not in {'en','zh-CN','tsconfig'})
 for lang,values in langs:
@@ -45,6 +51,21 @@ for lang,values in langs:
     obj=json.loads(path.read_text(encoding='utf8'))
     for target,value in zip([obj['layout'],obj['navigation']['descriptions'],obj['navigation']['instructions']],values):
         target['webTrade']=value
+    if revision == '47e1b89f3c5428e65f332a5e3d38603f652bc783':
+        chinese = lang == 'zh-CN'
+        obj['layout']['legacyBacktests'] = '旧版回测与首板' if chinese else 'Legacy backtests & first-board research'
+        obj['navigation']['descriptions']['legacyBacktests'] = (
+            'V1-A 回测任务、历史结果和首板价量研究由原本机应用（8899）提供。' if chinese
+            else 'Open V1-A tasks, saved results, and first-board research in the original local app (port 8899).')
+        obj['navigation']['instructions']['legacyBacktests'] = (
+            '选择「V1-A 回测任务中心」或「首板价量研究」。' if chinese
+            else 'Choose V1-A Backtest Tasks or First-board Research.')
+        obj['legacyBacktests'] = {
+            'tasks': 'V1-A 回测任务中心' if chinese else 'V1-A Backtest Tasks',
+            'firstBoard': '首板价量研究' if chinese else 'First-board Research',
+            'startup': ('如果旧版页面无法连接，请在原项目双击「启动完整应用.cmd」，再打开上面的入口。' if chinese
+                        else 'If the original app is offline, run 启动完整应用.cmd in its project folder and follow either link again.'),
+        }
     changes[path]=json.dumps(obj,ensure_ascii=False,indent=2)+'\n'
 
 def read(name):
