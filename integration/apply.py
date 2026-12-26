@@ -1,0 +1,78 @@
+"""Apply a reproducible overlay to a clean disposable checkout, never to the original project."""
+from pathlib import Path
+import subprocess
+import sys
+import json
+
+base = Path(__file__).resolve().parent
+src = base.parent / 'workspace'
+root = Path(sys.argv[1]).resolve()
+def git(*args):
+    return subprocess.check_output(['git','-C',str(root),*args],text=True).strip()
+if git('rev-parse','HEAD') != '83294caed618e69d77523effaad5a29bfa47b288' or git('status','--porcelain'):
+    sys.exit('Expected a clean disposable checkout of the pinned upstream revision')
+if root == (base.parent/'upstream/Vibe-Trading').resolve():
+    sys.exit('Create an independent checkout first')
+front=root/'frontend/src'
+out=front/'pages/webtrade'
+if out.exists():
+    sys.exit('Refusing to overwrite an existing page')
+changes={}
+def edit(rel,old,new):
+    path=front/rel
+    text=changes.get(path) or path.read_text(encoding='utf8')
+    if text.count(old)!=1:
+        sys.exit('Unexpected source layout: '+rel)
+    changes[path]=text.replace(old,new)
+
+edit('router.tsx','const Home = lazy','const WebTrade = lazy(() => import("@/pages/webtrade/WebTrade"));\nconst Home = lazy')
+edit('router.tsx','    children: [','    children: [\n      { path: "/web-trade", element: wrap(WebTrade) },')
+edit('components/layout/navigation.ts','    { id: "alphaZoo"', '    { id: "webTrade", to: "/web-trade", icon: CandlestickChart },\n    { id: "alphaZoo"')
+edit('components/layout/__tests__/Navigation.test.tsx','["/alpha-zoo",','["/web-trade", "/alpha-zoo",')
+edit('components/layout/__tests__/Navigation.test.tsx','toHaveLength(13)','toHaveLength(14)')
+langs=[('en',['Market replay','Explore local daily bars and theme breadth.','Select the vipdoc folder and static groups to begin.']),
+                    ('zh-CN',['行情回放','查看本地日线、题材成交占比和相对强度。','选择通达信 vipdoc 和静态分组。此版本尚未接入旧版回测任务。'])]
+langs.extend((key,langs[0][1]) for key in ['de','ar','es','fa','id','ja','ko','pt-BR','tr'])
+for lang,values in langs:
+    path=front/'i18n/locales'/(lang+'.json')
+    obj=json.loads(path.read_text(encoding='utf8'))
+    for target,value in zip([obj['layout'],obj['navigation']['descriptions'],obj['navigation']['instructions']],values):
+        target['webTrade']=value
+    changes[path]=json.dumps(obj,ensure_ascii=False,indent=2)+'\n'
+
+def read(name):
+    return (src/name).read_text(encoding='utf8')
+panel=read('index.html').split('<header>',1)[1].replace('<script src="market.js"></script>','').split('<script',1)[0]
+panel=panel.replace('<button id="open"', '<input hidden id="dictFiles" type="file" multiple accept=".blk,.csv"><button id="dictionary">载入分组</button><button id="open"').replace('导入本地数据','导入日线')
+panel=panel.replace('<canvas id="chart"', '<div id="waiting"><div><strong>载入日线后显示 K 线</strong></div><p>成交额 / 成交量</p><p>题材成交占比</p><p>相对走势 · 起点 100</p></div><canvas id="chart"')
+panel=panel.replace('2　选择多个题材文件','2　<span id="dictNote">选择多个题材文件</span>')
+changes[out/'panel.txt']='<header>'+panel
+changes[out/'workspace.css']=read('style.css').replace(':root',':host').replace('body{',':host{display:block;color-scheme:light;')
+changes[out/'workspace.css']+=(base/'panel.css').read_text(encoding='utf8')
+changes[out/'WebTrade.tsx']=(base/'WebTrade.tsx').read_text(encoding='utf8')
+changes[out/'controller.d.ts']='export declare function mount(root: ShadowRoot): () => void;\n'
+logic=read('market.js').split('if (typeof module')[0]
+app=read('app.js').replace('document.getElementById','root.getElementById').replace('document.addEventListener("keydown",e=>','const onKey=e=>')
+app=app.replace('  e.preventDefault();\n});','  e.preventDefault();\n};')
+app=app.split('new ResizeObserver')[0]
+app=app.replace('window.localGroups || []','localFiles').replace('  data=next;', '  enableQuotes(true);\n  data=next;')
+app+=(base/'panel.js').read_text(encoding='utf8')
+changes[out/'controller.js']=logic+"""
+export function mount(root) {
+let active=true;
+"""+app.replace('    init(next);','    if(!active) return;\n    init(next);').replace('catch(e) { put','catch(e) { if(active) put').replace('finally { $("load")','finally { if(active) $("load")')+"""
+const observer=new ResizeObserver(()=>draw());
+observer.observe($("canvasBox"));
+const handle=e=>{
+  if(!e.defaultPrevented && (!e.target.closest("input,textarea,select,[contenteditable=true]"))) {
+    const target=e.composedPath()[0];
+    if(!["INPUT","SELECT","TEXTAREA"].includes(target.tagName)) onKey(e);
+  }
+};
+document.addEventListener("keydown",handle);
+return ()=>{active=false;observer.disconnect();document.removeEventListener("keydown",handle);};
+}
+"""
+out.mkdir()
+for path,text in changes.items():
+    path.write_text(text,encoding='utf8')
