@@ -53,7 +53,9 @@ function init(next) {
   theme=symbol=null;
   $("empty").hidden=true;
   $("board").hidden=false;
-  put("mode","本地只读 · 通达信");
+  put("mode","本地只读 · "+data.source);
+  if($("benchName")) put("benchName",data.source==="StockDB"?"510300 ETF":"沪深300");
+  if($("stockInfo") && data.source!=="StockDB") put("stockInfo","当前为手动日线，点击 StockDB 可切换来源");
 
   render();
 }
@@ -84,24 +86,25 @@ function render() {
   $("date").value=data.dates[day];
   $("prev").disabled=day===0;
   $("next").disabled=$("latest").disabled=last;
-  put("clock",last?"最新基准日 · 非实时":"历史回放 · 截至当日");
+  put("clock",last?"最新数据日 · 非实时":"历史回放 · 截至当日");
   $("timeline").max=data.dates.length-1;
   $("timeline").value=day;
   snap=data.snapshot(day);
-  put("scope","沪深主板代码范围 · 有效 "+snap.total.count+" / "+data.files+" 只");
+  const db=data.source==="StockDB";
+  put("scope",(db?"分组样本 · 有效 ":"沪深主板代码范围 · 有效 ")+snap.total.count+" / "+data.files+" 只");
   const {total,all}=snap;
-  put("warning","静态样本 · 不复权 · 未筛历史 ST · 禁用于无偏回测"+
+  put("warning",(db?"StockDB 日K · 复权和量额单位待核对":"静态样本 · 不复权")+" · 未筛历史 ST · 禁用于无偏回测"+
     (total.sh && total.sz ? "" : " · 缺单边市场，占比留空")+
-    (data.dropped.length?" · 已隔离 "+data.dropped.length+" 个异常文件":""));
+    (data.dropped.length?" · 已隔离 "+data.dropped.length+" 个异常来源":""));
   put("issues",data.dropped.length?(last?data.dropped.slice(0,8).join(" ｜ "):"请在最新基准日查看文件检查结果"):"");
-  const fraction=(num,den)=>num+"/"+den;
+  const fraction=(num,den)=>num===null?"—":num+"/"+den;
   $("stats").replaceChildren(
-    tile("沪深300 · 日涨幅",signed(snap.base(1)),"",tone(snap.base(1))),
-    tile("已载市场成交额",amount(total.count?total.amount:null)),
-    tile("题材并集成交占比",all.share===null?"—":fmt(all.share)+"%"),
+    tile(db?"510300 ETF · 日涨幅":"沪深300 · 日涨幅",signed(snap.base(1)),"",tone(snap.base(1))),
+    tile(db?"分组样本成交额":"已载市场成交额",amount(total.count?total.amount:null)),
+    db?tile("样本上涨 / 有效",fraction(all.up,all.dayCount)):tile("题材并集成交占比",all.share===null?"—":fmt(all.share)+"%"),
     tile("并集跑赢基准",all.breadth===null?"—":fmt(all.breadth,1)+"%",fraction(all.wins,all.dayCount)),
     tile("成分行情覆盖率",fmt(all.count/data.union.size*100,1)+"%",fraction(all.count,data.union.size)));
-  put("check",data.source+" · 可见基准日 "+data.dates[0]+" 至 "+data.dates[day]+
+  put("check",data.source+" · 可见数据日 "+data.dates[0]+" 至 "+data.dates[day]+
     " · 当日缺行 "+[...snap.stocks.values()].filter(s=>!s.bar).length+
     " · 零成交 "+[...snap.stocks.values()].filter(s=>s.bar&&!Market.isLive(s.bar)).length+
     " · 分组中排除非主板代码 "+data.excluded+" 条 · 单列管理及参照关系 "+data.managed+" 条。");
@@ -126,7 +129,7 @@ function render() {
   }));
   const current=ranks.find(r=>r.group===theme);
   members=current.list.slice().sort(descending("ret"));
-  if (!members.some(s=>s.id===symbol)) symbol=members[0].id;
+  if (!members.some(s=>s.id===symbol)) symbol=(members.find(s=>Market.isLive(s.bar))||members[0]).id;
   put("group",theme);
   put("size","有效 "+fraction(current.count,members.length));
   $("detail").replaceChildren(

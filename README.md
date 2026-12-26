@@ -1,6 +1,8 @@
 # plan_trad
 
-Web-Trade · A 股行情研究和历史回放。此仓库跟踪自主开发任务与上游参考版本，当前版本 v0.1.0-alpha.2 在作者 React 应用内提供行情回放。
+**本机行情入口** · [StockDB 启动与验证](integration/StockDB.md) · v0.1.0-alpha.3。
+
+Web-Trade · A 股行情研究和历史回放。此仓库跟踪自主开发任务与上游参考版本，自 v0.1.0-alpha.2 起 在作者 React 应用内提供行情回放。
 
 **主入口** · [构建与启动](integration/README.md) · 专项分析 → 行情回放。旧版私有回测任务仍待恢复。
 

@@ -105,7 +105,7 @@ const Market = (() => {
         const a=at(id), b=at(id,i-n);
         return isLive(a) && isLive(b) ? pct(a.c,b.c) : null;
       }
-      const base = n => i>=n ? pct(bench(i),bench(i-n)) : null;
+      const base = n => i>=n && bench(i)>0 && bench(i-n)>0 ? pct(bench(i),bench(i-n)) : null;
       const stocks = new Map([...union].map(id=>{
         const bar=at(id), ret=change(id,1);
         return [id,{id,name:namesOrCode(id),bar,ret,status:bar?.status||"缺数据"}];
@@ -129,13 +129,13 @@ const Market = (() => {
         const result = {group,list,count:valid.length,amount,delta,ratio,share,
           up:day.length ? day.filter(s=>s.ret>0).length : null,
 
-          wins:day.filter(s=>s.ret>base(1)+1e-9).length, dayCount:day.length,
+          wins:base(1)===null ? null : day.filter(s=>s.ret>base(1)+1e-9).length, dayCount:day.length,
           ret:mean(day.map(s=>s.ret))};
-        result.breadth = day.length ? result.wins/day.length*100 : null;
+        result.breadth = day.length && result.wins!==null ? result.wins/day.length*100 : null;
         for (const n of [3,5,10]) {
           const values = list.map(s=>change(s.id,n)).filter(x=>x!==null);
           result["n"+n]=values.length;
-          result["rs"+n]=values.length ? mean(values)-base(n) : null;
+          result["rs"+n]=values.length && base(n)!==null ? mean(values)-base(n) : null;
         }
         return result;
       }

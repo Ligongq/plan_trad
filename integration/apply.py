@@ -46,6 +46,8 @@ panel=read('index.html').split('<header>',1)[1].replace('<script src="market.js"
 panel=panel.replace('<button id="open"', '<input hidden id="dictFiles" type="file" multiple accept=".blk,.csv"><button id="dictionary">载入分组</button><button id="open"').replace('导入本地数据','导入日线')
 panel=panel.replace('<canvas id="chart"', '<div id="waiting"><div><strong>载入日线后显示 K 线</strong></div><p>成交额 / 成交量</p><p>题材成交占比</p><p>相对走势 · 起点 100</p></div><canvas id="chart"')
 panel=panel.replace('2　选择多个题材文件','2　<span id="dictNote">选择多个题材文件</span>')
+panel=panel.replace('<button id="open"', '<button id="stockdb" hidden class="primary">连接 StockDB</button><button id="open"').replace('<main>', '<main><div hidden role="status" id="stockInfo"></div>')
+panel=panel.replace('<b>沪深300</b>','<b id="benchName">沪深300</b>')
 changes[out/'panel.txt']='<header>'+panel
 changes[out/'workspace.css']=read('style.css').replace(':root',':host').replace('body{',':host{display:block;color-scheme:light;')
 changes[out/'workspace.css']+=(base/'panel.css').read_text(encoding='utf8')
@@ -57,6 +59,7 @@ app=app.replace('  e.preventDefault();\n});','  e.preventDefault();\n};')
 app=app.split('new ResizeObserver')[0]
 app=app.replace('window.localGroups || []','localFiles').replace('  data=next;', '  enableQuotes(true);\n  data=next;')
 app+=(base/'panel.js').read_text(encoding='utf8')
+app+=(base/'stockdb.js').read_text(encoding='utf8')
 changes[out/'controller.js']=logic+"""
 export function mount(root) {
 let active=true;

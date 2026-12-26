@@ -24,3 +24,4 @@ footer{margin:4px 0}
 #detail b{font-size:13px}
 @media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.grid .center{grid-column:1/-1;grid-row:1}.grid section:not(.center){height:380px}header{height:auto;flex-wrap:wrap}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
+#stockInfo{font-size:13px;color:#1b4973;background:#e5efff;padding:7px 12px;overflow-wrap:anywhere}
