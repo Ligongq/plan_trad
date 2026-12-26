@@ -49,7 +49,13 @@ test("file import, old project paths, stock, date, zoom and chart controller",as
   nodes.ranks.children[1].onclick();
   assert.equal(nodes.group.textContent,"B");
   assert.equal(nodes.date.value,"2025-01-07");
+  assert.match(nodes.size.textContent,/2025-01-07 · 有效 1\/1/);
   assert.equal(nodes.zoom.value,"20");
+  vm.runInContext("init(data,true)",context);
+  assert.equal(nodes.group.textContent,"B");
+  assert.equal(nodes.date.value,"2025-01-07");
+  assert.equal(nodes.stock.textContent,"SZ000001");
+  assert.match(nodes.ohlc.textContent,/2025-01-07/);
   nodes.chart.onmousemove({offsetX:18});
   assert.match(nodes.ohlc.textContent,/2025-01-06/);
   nodes.next.onclick();

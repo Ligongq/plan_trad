@@ -48,8 +48,9 @@ async function pullStockDB(){
     const next=Market.dataset(meta,calendar,"StockDB");
     for(const id of ids) next.add(id,result.get(id)||new Map());
     next.dropped.push(...errors);
-    $("sort").value="amount";
-    init(next);
+    const refreshing=data?.source==="StockDB";
+    if(!refreshing) $("sort").value="amount";
+    init(next,refreshing);
     status("StockDB 127.0.0.1:7899 · 日K "+result.size+"/"+ids.length+" 只 · 参考 510300 ETF"+
       (ref.size?"":" 缺失，超额留空")+" · 仅分组样本，非全市场"+(errors.length?" · 异常见底部":""));
     stockBtn.textContent="刷新 StockDB";

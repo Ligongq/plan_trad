@@ -47,10 +47,11 @@ $("load").onclick=async()=>{
   } catch(e) { put("message",e.message); }
   finally { $("load").disabled=false; }
 };
-function init(next) {
+function init(next, preserveSelection=false) {
+  const previousDate=preserveSelection ? data?.dates[day] : undefined;
   data=next;
-  day=data.dates.length-1;
-  theme=symbol=null;
+  day=previousDate ? replayIndex(previousDate) : data.dates.length-1;
+  if (!preserveSelection || !data.groups.has(theme)) theme=symbol=null;
   $("empty").hidden=true;
   $("board").hidden=false;
   put("mode","本地只读 · "+data.source);
@@ -63,18 +64,25 @@ function move(t) {
   day=Math.min(Math.max(0,t),data.dates.length-1);
   render();
 }
+function replayIndex(date) {
+  const after=data.dates.findIndex(d=>d>date);
+  return after<0 ? data.dates.length-1 : Math.max(0,after-1);
+}
 $("prev").onclick=()=>move(day-1);
 $("next").onclick=()=>move(day+1);
 $("latest").onclick=()=>move(data.dates.length-1);
 $("date").onchange=e=>{
   const date=e.target.value;
   if (!date) {e.target.value=data.dates[day];return;}
-  const t=data.dates.findIndex(d=>d>date);
-  move(t<0?data.dates.length-1:t-1);
+  move(replayIndex(date));
 };
 $("sort").onchange=()=>render();
 $("volume").onchange=$("zoom").onchange=()=>draw();
-const descending=key=>(a,b)=>(b[key]??-Infinity)-(a[key]??-Infinity);
+const descending=key=>(a,b)=>{
+  const left=a[key], right=b[key];
+  if (!Number.isFinite(left)) return Number.isFinite(right)?1:0;
+  return Number.isFinite(right)?right-left:-1;
+};
 function tile(label,value,extra="",cls="") {
   const box=el("div",""), b=el("b",value,cls);
   if(extra) b.append(el("em",extra));
@@ -121,7 +129,7 @@ function render() {
     name.append(el("i",String(i+1).padStart(2,"0")),r.group,el("small",fraction(count,r.list.length)+" 只"));
     btn.title=r.group;
     const bar=el("u","");
-    bar.style.width=(Math.abs(v)/max*85)+"%";
+    bar.style.width=(Number.isFinite(v)?Math.abs(v)/max*85:0)+"%";
     btn.append(name,el("b",key==="amount"?amount(v):key==="up"?(v??"—"):v===null?"—":fmt(v)+(pp?"":key==="ratio"?"×":"%"),
       key==="ret"||pp?tone(v):""),bar);
     btn.onclick=()=>selectTheme(r.group);
@@ -131,7 +139,7 @@ function render() {
   members=current.list.slice().sort(descending("ret"));
   if (!members.some(s=>s.id===symbol)) symbol=(members.find(s=>Market.isLive(s.bar))||members[0]).id;
   put("group",theme);
-  put("size","有效 "+fraction(current.count,members.length));
+  put("size",data.dates[day]+" · 有效 "+fraction(current.count,members.length));
   $("detail").replaceChildren(
     tile("成交额",amount(current.amount)),
     tile("额比前5日",current.ratio===null?"—":fmt(current.ratio)+"×"),
@@ -144,7 +152,7 @@ function render() {
     const btn=el("button","","member"+(s.id===symbol?" active":""));
     const name=el("span",s.name);
     if(s.name!==s.id.toUpperCase()) name.append(el("small",s.id.toUpperCase()));
-    if(Market.isLive(s.bar)) btn.title="成交额 "+amount(s.bar.amount)+" · 相对题材 "+(s.ret===null?"—":fmt(s.ret-current.ret)+" pp");
+    if(Market.isLive(s.bar)) btn.title="成交额 "+amount(s.bar.amount)+" · 相对题材 "+(s.ret===null||current.ret===null?"—":fmt(s.ret-current.ret)+" pp");
     btn.append(name,el("span",fmt(s.bar?.c)),el("b",Market.isLive(s.bar)?signed(s.ret):s.status,tone(s.ret)));
     btn.onclick=()=>{symbol=s.id;render();};
     return btn;
