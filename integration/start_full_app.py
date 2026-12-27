@@ -1,6 +1,7 @@
 """Run the complete upstream application with a local StockDB bridge."""
 
 import argparse
+from datetime import date
 from functools import partial
 from http.client import HTTPException as UpstreamHTTPError
 import os
@@ -11,6 +12,27 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from stockdb_local import SYMBOL, query
+from screen import overview, screen
+
+
+def market(kind: str, day: date, request: Request, *, port: int, previous: date | None = None, recent: str = ""):
+    require_same_origin(request, port)
+    if day > date.today() or day.year < 1990 or (previous and previous >= day):
+        raise HTTPException(400, "回放日期无效")
+    try:
+        if kind == "overview":
+            dates = recent.split(",") if recent else []
+            if dates and (len(dates)>6 or dates!=sorted(set(dates)) or dates[-1]!=day.isoformat()
+                          or any(date.fromisoformat(d).isoformat()!=d for d in dates)):
+                raise HTTPException(400, "Invalid breadth window")
+            payload = overview(day.isoformat(), previous.isoformat() if previous else None, dates)
+        elif kind == "screen":
+            payload = screen(day.isoformat())
+        else:
+            raise HTTPException(404, "未知行情查询")
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+    except (ValueError, KeyError, TypeError, OverflowError, OSError, UpstreamHTTPError) as exc:
+        return JSONResponse({"error": f"行情计算未完成 · {exc}"}, status_code=503)
 
 
 def require_same_origin(request: Request, port: int) -> None:
@@ -69,8 +91,11 @@ def main():
     sys.path.insert(0, str(app_root / 'agent'))
     os.chdir(app_root / 'agent')
     from api_server import app, serve_main
+    from radar_api import attach
+    attach(app, args.port)
 
     app.add_api_route('/local/groups', partial(groups, port=args.port, path=args.groups), methods=['GET'])
+    app.add_api_route('/local/market/{kind}/{day}', partial(market, port=args.port), methods=['GET'])
     app.add_api_route('/local/daily/{code}', partial(daily, port=args.port), methods=['GET'])
     return serve_main(['--host', '127.0.0.1', '--port', str(args.port)])
 

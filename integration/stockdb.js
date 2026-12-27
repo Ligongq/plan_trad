@@ -1,17 +1,42 @@
 // Optional bridge, enabled only when the local launcher serves /local/groups.
 const stockBtn=$("stockdb"), stockInfo=$("stockInfo");
-async function localGet(path) {
-  const r=await fetch("/local/"+path,{headers:{"X-WebTrade":"daily"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+let loadedGroups, loadedSummary;
+const replayControls=["sort","chartMode","rotationMetric","zoom","volume"];
+function saveReplay() {
+  if (!data) return;
+  savedReplay = data.source==="StockDB" && loadedGroups ? {
+    csv:loadedGroups,summary:loadedSummary,data,day,theme,symbol,memberMetric,
+    controls:replayControls.map(id=>[id,$(id).value]),
+    compareOne:$("compareOne").value,compareTwo:$("compareTwo").value
+  } : undefined;
+}
+function restoreReplay(saved) {
+  ({data,day,theme,symbol,memberMetric}=saved);
+  loadedGroups=saved.csv;
+  loadedSummary=saved.summary;
+  for (const [id,value] of saved.controls) $(id).value=value;
+  init(data,true);
+  if ($("chartMode").value==="compare") {
+    $("compareOne").value=saved.compareOne;
+    renderChart();
+    $("compareTwo").value=saved.compareTwo;
+    renderChart();
+  }
+  stockInfo.textContent=loadedSummary+" · 沿用本页快照";
+  stockBtn.textContent="刷新 StockDB";
+}
+async function localGet(path,timeout=12000) {
+  const r=await fetch("/local/"+path,{headers:{"X-WebTrade":"daily"},cache:"no-store",signal:AbortSignal.timeout(timeout)});
   if(!r.headers.get("content-type")?.includes("application/json")) throw Error("请用 Start-WebTrade.cmd 启动");
   const result=await r.json();
-  if(!r.ok || result.error) throw Object.assign(Error(result.error||"请求失败"),{offline:result.offline});
+  if(!r.ok || result.error) throw Object.assign(Error(result.detail||result.error||"请求失败"),{offline:result.offline});
   return result;
 }
 async function pullStockDB(){
   if(!active || stockBtn.disabled) return;
   stockBtn.disabled=true;
   $("open").disabled=$("dictionary").disabled=true;
-  const status=s=>{if(active) stockInfo.textContent=s;};
+  const status=s=>{if(active) {stockInfo.textContent=s;if(!data && typeof deskRender==="function")put("clock",s);}};
   try {
     const items=await Promise.all(localFiles.map(async f=>[f.name,await f.text()]));
     if(!items.length) throw Error("先载入分组，再连接 StockDB");
@@ -51,19 +76,32 @@ async function pullStockDB(){
     const refreshing=data?.source==="StockDB";
     if(!refreshing) $("sort").value="amount";
     init(next,refreshing);
-    status("StockDB 127.0.0.1:7899 · 日K "+result.size+"/"+ids.length+" 只 · 参考 510300 ETF"+
-      (ref.size?"":" 缺失，超额留空")+" · 仅分组样本，非全市场"+(errors.length?" · 异常见底部":""));
+    loadedGroups=items.length===1 && items[0][0]==="groups.csv" ? items[0][1] : undefined;
+    loadedSummary="StockDB · 日K "+result.size+"/"+ids.length+" 只 · 参考 510300 ETF"+
+      (ref.size?"":" 缺失，超额留空")+" · 仅分组样本，非全市场"+(errors.length?" · 异常见底部":"")+
+      " · 读取于 "+new Date().toLocaleString("zh-CN",{hour12:false});
+    status(loadedSummary);
+    if(typeof deskStore==="function" && !errors.length && ref.size && loadedGroups===deskDefaultGroups)
+      deskStore(loadedGroups,loadedSummary,result,calendar);
     stockBtn.textContent="刷新 StockDB";
   }catch(e){status("本次 StockDB 读取失败 · "+e.message);stockBtn.textContent="重试 StockDB";}
   finally{if(active) stockBtn.disabled=$("open").disabled=$("dictionary").disabled=false;}
 }
 stockBtn.onclick=pullStockDB;
-localGet("groups").then(({csv})=>{
+let deskDefaultGroups;
+localGet("groups").then(async ({csv})=>{
   if(!active || typeof csv!=="string") return;
   stockBtn.hidden=stockInfo.hidden=false;
   if(csv && !data && !localFiles.length){
-    layoutOnly(Market.parseGroups([["groups.csv",csv]]));
     localFiles=[new File([csv],"groups.csv")];
+    if(savedReplay?.csv===csv) {
+      restoreReplay(savedReplay);
+      return;
+    }
+    savedReplay=undefined;
+    deskDefaultGroups=csv;
+    if(typeof deskHistory==="function" && await deskHistory(csv))return;
+    layoutOnly(Market.parseGroups([["groups.csv",csv]]));
     pullStockDB();
   } else if (!csv) stockInfo.textContent="请选择分组文件，再连接 StockDB";
 }).catch(()=>{ /* Normal upstream build has no local bridge. */ });

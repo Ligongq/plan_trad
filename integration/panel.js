@@ -1,5 +1,5 @@
 // The dictionary is independent of market data. Never derive prices from group membership.
-const activeControls=["date","prev","next","latest","timeline","zoom","sort","volume"];
+const activeControls=["date","prev","next","latest","timeline","zoom","sort","volume","chartMode","rotationMetric","memberSort"];
 function enableQuotes(enabled) {
   for(const key of activeControls) $(key).disabled=!enabled;
   $("waiting").hidden=enabled;

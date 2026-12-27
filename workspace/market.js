@@ -128,10 +128,23 @@ const Market = (() => {
         const ratio=amount!==null && recent.length===5 && !recent.includes(null) ? amount/mean(recent) : null;
         const result = {group,list,count:valid.length,amount,delta,ratio,share,
           up:day.length ? day.filter(s=>s.ret>0).length : null,
+          down:day.length ? day.filter(s=>s.ret<0).length : null,
 
           wins:base(1)===null ? null : day.filter(s=>s.ret>base(1)+1e-9).length, dayCount:day.length,
           ret:mean(day.map(s=>s.ret))};
         result.breadth = day.length && result.wins!==null ? result.wins/day.length*100 : null;
+        result.upRate = day.length ? result.up/day.length*100 : null;
+        result.high20Eligible = 0;
+        result.high20 = null;
+        if (i >= 20) {
+          for (const stock of valid) {
+            const history = Array.from({length:20}, (_, offset) => at(stock.id,i-20+offset));
+            if (!Number.isFinite(stock.bar.h) || !history.every(b=>isLive(b)&&Number.isFinite(b.h))) continue;
+            result.high20Eligible++;
+            result.high20 ??= 0;
+            if (stock.bar.h > Math.max(...history.map(b=>b.h))) result.high20++;
+          }
+        }
         for (const n of [3,5,10]) {
           const values = list.map(s=>change(s.id,n)).filter(x=>x!==null);
           result["n"+n]=values.length;
@@ -140,7 +153,7 @@ const Market = (() => {
         return result;
       }
       const ranks = [...meta.groups].map(([k,v])=>summary(k,v));
-      return {ranks,total,all:summary("并集",union),at,bench,base,stocks};
+      return {ranks,total,previousTotal:totals.get(dates[i-1]),all:summary("并集",union),at,bench,base,stocks};
     }
     function namesOrCode(id) { return meta.names.get(id)||id.toUpperCase(); }
     // All earlier rows are indexed by benchmark session, never by a stock's row offset.
@@ -156,11 +169,12 @@ const Market = (() => {
           if (isLive(prev)) returns.push(pct(b.c,prev.c));
         }
         const total=totals.get(dates[t]);
-        points.push({share:total.sh && total.sz && count && total.amount ? 100*sum/total.amount:null,ret:mean(returns)});
+        const share=total.sh && total.sz && count && total.amount ? 100*sum/total.amount:null;
+        points.push({count,share,ret:mean(returns),upRate:returns.length ? 100*returns.filter(r=>r>0).length/returns.length:null});
       }
       return points;
     }
-    return {...meta,dates,dropped,bars,union,add,snapshot,trend,source,get files(){return files;}};
+    return {...meta,dates,dropped,bars,union,add,snapshot,trend,source,benchmarkClose:t=>benchmark.get(dates[t])?.c,get files(){return files;}};
   }
 
   async function load(files,groups,progress=()=>{}) {

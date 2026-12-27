@@ -10,6 +10,13 @@ from stockdb_local import normalize, read_daily
 
 
 class StockDBTests(unittest.TestCase):
+    def test_turnover_is_not_synthesized(self):
+        row=dict(code="600519",date=20241018,open=50,close=51,high=51,low=50,volume=1,amount=51)
+        self.assertNotIn("turnover",normalize([row],"600519")[0][1])
+        result=normalize([dict(row,turnover=3.17,is_st=False)],"600519")[0][1]
+        self.assertIs(result["is_st"],False)
+        self.assertEqual(result["turnover"],3.17)
+
     def test_requests_json_and_reads_stockdb_key_value_rows(self):
         payload = [['日k:600519:20241018', {
             'date': 20241018, 'code': '600519', 'open': 100, 'high': 102,

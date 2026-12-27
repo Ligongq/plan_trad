@@ -15,7 +15,7 @@ from preview import Preview, DIST
 
 ROOT = Path(__file__).resolve().parent
 DB_PORT = 7899
-SYMBOL = re.compile(r'(?:60[0135]|00[0123])[0-9]{3}|510300')
+SYMBOL = re.compile(r'(?:60[0135]|00[0123]|30[012]|688)[0-9]{3}|510300')
 MAX_BYTES = 12 * 1024 * 1024
 
 
@@ -68,6 +68,11 @@ def normalize(payload, code):
                 raise ValueError("OHLC 或量额异常")
             else:
                 bar=dict(o=o,h=h,l=l,c=c,volume=v,amount=a,status="ok")
+                turn=obj.get("turnover")
+                if type(turn) in (int,float) and math.isfinite(turn) and turn>=0:
+                    bar["turnover"]=turn
+                if type(obj.get("is_st")) is bool:
+                    bar["is_st"]=obj["is_st"]
             key=date.isoformat()
             if key in rows and rows[key]!=bar:
                 raise ValueError("同日记录冲突")

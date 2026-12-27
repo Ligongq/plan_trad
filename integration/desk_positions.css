@@ -1,0 +1,29 @@
+#positionsPage { max-width: 1800px; margin: 4px auto 24px; }
+.pos-head, .pos-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pos-head { border-bottom: 1px solid var(--line); padding: 11px 14px; background: var(--surface); }
+.pos-head h2 { font-size: 17px; }
+.pos-strip { display: grid; grid-template-columns: repeat(auto-fit,minmax(154px,1fr)); background: var(--surface); }
+.pos-strip div { padding: 14px; border-right: 1px solid var(--line); }
+.pos-strip b { display:block; font-size: 20px; margin-top: 6px; }
+.pos-body p { margin: 10px 12px; }
+.pos-warning { color: var(--gold); }
+.pos-empty { text-align: center; padding: 13vh 10px; }
+.pos-empty h2 { font-size: 20px; }
+.pos-empty p { margin: 14px 0 22px; }
+.pos-table { margin: 14px 0; max-height: 67dvh; background: var(--surface); }
+.pos-table table { border-spacing: 0; width: 100%; white-space: nowrap; }
+.pos-table td,.pos-table th { padding: 11px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.pos-table th { position: sticky; top: 0; background: var(--raised); color: var(--sub); font-weight: 500; font-size: 12px; }
+.pos-table td b { font-weight: 550; }
+.pos-table td small { display: block; margin-top: 3px; }
+.pos-table tr:hover { background: #1b2737; }
+.pos-table :is(td,th):is(:first-child,:nth-child(10),:last-child) { text-align: left; }
+.pos-table td:nth-child(10) { min-width: 132px; max-width: 220px; white-space: normal; }
+.pos-table td button { padding: 4px 7px; font-size: 12px; margin: 2px; }
+.pos-table td button:first-child { color: var(--blue); }
+.pos-editor .pos-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.pos-editor .pos-fields label { margin: 0; color: var(--sub); font-size: 12px; min-width: 0; }
+.pos-editor .pos-fields input { color: var(--ink); font-size: 14px; padding: 8px; min-height: 40px; cursor: text; }
+.pos-editor .pos-fields input[readonly] { opacity: .68; }
+.pos-editor .pos-actions { justify-content: space-between; border-top: 1px solid var(--line); padding-top: 14px; }
+@media(max-width: 460px){ .pos-editor .pos-fields { grid-template-columns: 1fr; } }

@@ -1,0 +1,36 @@
+#agenda{font-size:12px;background:#121b27;border-bottom:1px solid var(--line)}
+#agenda:empty{display:none}
+#agenda .agenda-strip,#agenda .agenda-short,#agenda .agenda-chip,#agenda .agenda-nav,#agenda .agenda-form{
+  display:flex;align-items:center;gap:6px;min-width:0
+}
+#agenda .agenda-strip{padding:4px 8px}
+#agenda .agenda-strip strong{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#agenda small{font-weight:400;font-size:11px;color:var(--sub)}
+#agenda button{padding:3px 6px;white-space:nowrap;flex:none}
+#agenda .agenda-short{flex:1;overflow-x:auto;scrollbar-width:thin}
+#agenda .agenda-chip{background:transparent;border:none;border-left:1px solid var(--line);padding:3px 10px}
+#agenda .agenda-chip:hover,#agenda button[aria-pressed=true]{color:var(--blue);background:var(--selected)}
+#agenda .agenda-chip span{max-width:15em;overflow:hidden;text-overflow:ellipsis}
+#agenda .policy{color:#f2bd69}
+#agenda .fair{color:#77c9ff}
+#agenda .report{color:#c2a0ff}
+#agenda time{font:12px Consolas,monospace;color:#bbcee7}
+#agenda .agenda-nav,#agenda .agenda-form{padding:5px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+#agenda .agenda-form{align-items:flex-end}
+#agenda label{display:grid;gap:3px;color:var(--sub)}
+#agenda input,#agenda select{color:var(--ink);padding:4px;max-width:160px}
+#agenda .agenda-msg:not(:empty){display:block;padding:4px 10px;color:var(--gold)}
+#agenda .agenda-all{max-height:180px;overflow:auto;scrollbar-width:thin;padding:0 10px 6px}
+#agenda .agenda-row{display:grid;grid-template-columns:36px 170px minmax(0,1fr) 75px 110px 55px 70px;align-items:center;border-top:1px solid var(--line);gap:6px;padding:6px 0}
+#agenda .agenda-row span{overflow-wrap:anywhere}
+#agenda a{color:var(--blue);text-decoration:none}
+#agenda a:hover{text-decoration:underline}
+@container (max-width:1140px){
+  #agenda .agenda-chip{padding:3px 6px}
+  #agenda .agenda-chip span{max-width:9em}
+  #agenda .agenda-strip strong small{display:none}
+}
+@container (max-width:820px){
+  #agenda .agenda-row{display:flex;flex-wrap:wrap;gap:6px 12px}
+  #agenda .agenda-strip{padding:4px}
+}

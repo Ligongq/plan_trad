@@ -99,3 +99,44 @@ test("share change in pp, five prior sessions and missing one side on cutoff",()
   assert.equal(d.snapshot(6).ranks[0].share,null);
   assert.equal(d.trend("A",6)[6].share,null);
 });
+
+test("new highs require 20 complete prior sessions and a strict break of the high",()=>{
+  const dates=Array.from({length:22},(_,i)=>"session-"+i);
+  const d=M.dataset(meta,new Map(dates.map(date=>[date,bar(100,0)])),"test");
+  function highs(firstHigh) {
+    return new Map(dates.map((date,i)=>[date,{...bar(10,1),h:i===0?firstHigh:i===20?12:11}]));
+  }
+  const first=highs(11), tied=highs(12), incomplete=highs(11);
+  incomplete.delete(dates[6]);
+  d.add("sh600000",first);
+  d.add("sz000001",tied);
+  d.add("sh600001",incomplete);
+  assert.equal(d.snapshot(19).all.high20,null);
+  const before=d.snapshot(20).all;
+  assert.equal(before.high20Eligible,2);
+  assert.equal(before.high20,1);
+  first.get(dates[21]).h=999;
+  assert.deepEqual(d.snapshot(20).all,before);
+  first.get(dates[8]).status="零成交 / 疑停";
+  assert.equal(d.snapshot(20).all.high20Eligible,1);
+  assert.equal(d.snapshot(20).all.high20,0);
+});
+
+test("breadth counts only paired closes and distinguishes no advances from missing evidence",()=>{
+  const d=M.dataset(meta,series([100,100,100,100],0),"test");
+  const sh=series([10,11,12,12],10);
+  sh.delete(days[2]);
+  d.add("sh600000",sh);
+  d.add("sz000001",series([10,10,9,10],10));
+  const rows=d.trend("A",3);
+  assert.deepEqual(rows.map(row=>row.upRate),[null,50,0,100]);
+  for (const [i,row] of rows.entries()) {
+    const group=d.snapshot(i).ranks[0];
+    assert.equal(row.upRate,group.upRate);
+    assert.equal(row.share,group.share);
+    assert.equal(row.ret,group.ret);
+  }
+  assert.equal(rows[2].share,null);
+  assert.equal(d.snapshot(2).all.down,1);
+  assert.equal(d.snapshot(3).all.dayCount,1);
+});

@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主升拆解 · Web-Trade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b121c;color:#e1ebfa;font:14px/1.6 system-ui,"Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1380px;margin:auto;padding:18px}header,nav,.row,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{margin-bottom:18px}header b{color:#8bbfff;font-size:18px}h1{font-size:21px;margin:0 auto 0 0}span,small,footer,p{color:#a7bad4}nav{gap:0;border-bottom:1px solid #324459}button{background:#172638;border:1px solid #384b63;padding:6px 12px;cursor:pointer;color:inherit;font:inherit;border-radius:3px}nav button{border:none;border-radius:0;background:transparent;color:#9cafc9;font-size:15px;padding:10px 21px;border-bottom:2px solid transparent}button[aria-pressed=true],button:hover{background:#1a3454;color:#daeaff;border-color:#72b3ff}button:disabled{opacity:.45}section{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;margin:14px 0}article,aside{background:#111d2b;padding:16px;border:1px solid #29384c;border-radius:5px}input{flex:1;min-width:70px;accent-color:#80b6f6}svg{display:block;width:100%;font-size:12px}#date{font-size:18px}#name{font-size:20px}#step{margin-left:auto}#bars{cursor:crosshair}#quote{margin:5px 0;font-size:13px}h3{font-size:15px;margin:0 0 6px}aside .row{justify-content:space-between;padding:5px 0;border-bottom:1px solid #25374a;font-size:13px}#read{background:#182c43;border-left:3px solid #77b8ff;margin-top:12px;padding:10px 13px;min-height:64px}#peers{margin-top:15px}p{margin:8px 0;font-size:13px}a{color:#83baff;text-decoration:none}footer{font-size:12px;margin-top:12px}#notes{font-size:12px;overflow-wrap:anywhere}#marks{margin-top:14px;gap:6px}#marks button{font-size:12px;padding:3px 8px}.rise{color:#ff8188}.fall{color:#49d6b3}.gold{color:#f5bf6f}summary{cursor:pointer} @media(max-width:950px){section{grid-template-columns:1fr}main{padding:7px}article{padding:8px}nav button{padding:7px 10px}svg{min-width:670px}.wrap{overflow:auto}}
+</style><main><header><b>/// Web-Trade</b><h1>主升拆解　<span>历史回放</span></h1><small>StockDB · 未复权日线　/　讨论稿</small></header>
+<nav id="tabs"></nav><section><article>
+<div class="row"><b id="name"></b><span id="group"></span><b id="date"></b><span id="step"></span></div>
+<div id="quote"></div><div class="wrap"><svg viewBox="0 0 880 420" id="bars" aria-label="日线、成交量、同伴跟进"></svg></div>
+<div class="row"><button id="prev">‹ 前日</button><input id="day" type="range" min="0" aria-label="回放日期"><button id="next">次日 ›</button><button id="all">全段</button></div>
+<div class="row" id="marks"></div>
+<div id="read"></div>
+</article><aside><h3>当日证据</h3><div id="facts"></div><h3 id="peers">同伴跟进</h3><div id="others"></div>
+<p>同伴当日上涨且跑赢 510300 才计入。剔除观察股，同涨不能证明由它带动。通信终端仅两只同伴，代表性弱。</p></aside></section>
+<details><summary>数据说明与来源 · 含事后复盘</summary>
+<p>事后选例，按同期报道固定小样本，不是全板块。量倍数为当日股数除以前五日均量，三日涨幅比较相邻、不重叠的两个区段。收盘位置从当日最低到最高计 0 至 100%，同价留空。均线含当日。红色收阳，绿色收阴。仅用工作台初始启动口径作提示。未认证除权和交易可行性，不推算涨停，不使用后续结果判定当日。回放中的文字为人工案例解读。</p><div id="links"></div><p id="notes"></p></details>
+<footer>← → 逐日回放　·　点击图表切换观察日　·　日期按钮仅作案例索引　·　无交易指令或收益估计</footer>
+</main>
+<script>
+const data=/*SAMPLES*/;
+const $=k=>document.getElementById(k),num=v=>v==null?'—':v.toFixed(2),pct=v=>v==null?'—':(v>0?'+':'')+num(v)+'%',side=x=>x>0?'rise':x<0?'fall':'';
+let current,t;
+function button(root,label,fn,selected){
+ let a=document.createElement('button');a.textContent=label;a.onclick=fn;a.setAttribute('aria-pressed',String(selected));$(root).append(a);
+}
+function table(root,items){
+ $(root).replaceChildren();
+ for(let [title,val,color] of items){
+  const line=document.createElement('div'),n=document.createElement('span'),v=document.createElement('b');
+  line.className='row';n.textContent=title;v.textContent=val;v.className=color||'';line.append(n,v);$(root).append(line)
+ }
+}
+function render(i){
+ t=Math.max(0,Math.min(i,current.rows.length-1));
+ const rows=current.rows.slice(0,t+1),b=rows[t];
+ $('day').value=t;$('prev').disabled=!t;$('all').disabled=$('next').disabled=t===current.rows.length-1;
+ $('name').textContent=current.name;$('group').textContent=current.code+' · '+current.group;
+ $('date').textContent=b.date;$('step').textContent=(t+1)+' / '+current.rows.length+' 日';
+ $('quote').textContent='开 '+num(b.o)+'　高 '+num(b.h)+'　低 '+num(b.l)+'　收 '+num(b.c)+'　'+pct(b.ret)+'　成交 '+num(b.amount/1e8)+' 亿';
+ $('read').textContent=b.note||'观察收盘能否维持此前突破位置，再看其他成员是否同步走强。';
+ table('facts',[['启动观察',b.stage?b.stage+' · '+b.startup:b.startup],['日涨跌幅',pct(b.ret),side(b.ret)],['前 5 日均量倍数',num(b.vr)+' ×'],['收盘位置',b.pos==null?'全天同价':num(b.pos)+'%'],['MA5 / 10 / 20',[b.ma5,b.ma10,b.ma20].map(num).join(' / ')],['距 MA20',pct(b.gap)],['前段 → 近段 · 各 3 日',pct(b.earlier)+' → '+pct(b.r3)],['相对同伴等权均值',num(b.relative)+' pp',side(b.relative)]]);
+ $('peers').textContent='同伴跟进　'+b.wins+' / '+b.peers.length;
+ table('others',[['510300 ETF',pct(b.base)],...b.peers.map(([n,r])=>[n+(r>Math.max(0,b.base)?'　✓':''),pct(r),side(r)])]);
+ const max=Math.max(...rows.map(r=>r.h)),min=Math.min(...rows.map(r=>Math.min(r.l,r.ma20))),pad=Math.max(.1,(max-min)*.09);
+ const dx=790/current.rows.length,x=j=>66+(j+.5)*dx,y=v=>16+210*(max+pad-v)/(max-min+2*pad),w=Math.min(dx*.59,24),mv=Math.max(...rows.map(r=>r.volume));
+ let svg='';
+ const text=(x,y,v,c='#97acc6',a='middle')=>svg+='<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+a+'">'+v+'</text>';
+ const rect=(x,y,w,h,c)=>svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+ const line=(x,y,u,v,c)=>svg+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'"/>';
+ rect(x(t)-dx/2,14,dx,364,'#203550');
+ for(let i=0;i<=4;i++){let val=min+(max-min)*i/4;line(66,y(val),856,y(val),'#28394d');text(58,y(val)+4,num(val),undefined,'end')}
+ for(const [label,base] of [['成交量',297],['同伴',374]]){line(66,base,856,base,'#34465e');text(58,base-22,label,undefined,'end')}
+ rows.forEach((r,j)=>{
+  const c=r.c>=r.o?'#ff7581':'#3bcea9',u=x(j),v=54*r.volume/mv,h=53*r.wins/r.peers.length;
+  line(u,y(r.h),u,y(r.l),c);rect(u-w/2,Math.min(y(r.o),y(r.c)),w,Math.max(2,Math.abs(y(r.o)-y(r.c))),c);
+  rect(u-w/2,297-v,w,v,c);rect(u-w/2,374-h,w,h,'#609adb');
+  if(j%Math.ceil(current.rows.length/12)===0)text(u,394,r.date.slice(5));
+  if(j===t)text(u,Math.max(12,y(r.h)-6),num(r.c),'#ffd482');
+ });
+ for(const [key,c,a] of [['ma5','#efbf69',106],['ma10','#83baff',215],['ma20','#cd99fb',326]]){
+  svg+='<polyline fill="none" stroke="'+c+'" stroke-width="1.4" points="'+rows.map((r,j)=>x(j)+','+y(r[key])).join(' ')+'"/>';
+  text(a,417,key.toUpperCase()+' '+num(b[key]),c);
+ }
+ $('bars').innerHTML=svg;
+ $('marks').replaceChildren('关键日 ');
+ current.rows.forEach((r,j)=>{if(r.note)button('marks',r.date.slice(5),()=>render(j),j===t)});
+}
+function show(s){
+ current=s;$('day').max=s.rows.length-1;
+ $('tabs').replaceChildren();for(const c of data.sets)button('tabs',c.name,()=>show(c),c===s);
+ $('links').replaceChildren();for(const [n,url] of s.links){const a=document.createElement('a');a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.textContent=n+' ↗　';$('links').append(a)}
+ render(s.focus)
+}
+$('notes').textContent='采集时间 '+data.at+'　输入 SHA256 '+data.sha;
+$('bars').onclick=e=>{const box=$('bars').getBoundingClientRect();render(Math.floor(((e.clientX-box.left)/box.width*880-66)*current.rows.length/790))};
+$('prev').onclick=()=>render(t-1);$('next').onclick=()=>render(t+1);$('all').onclick=()=>render(current.rows.length-1);
+$('day').oninput=e=>render(+e.target.value);document.onkeydown=e=>{if(e.target===$('day'))return;if(e.key==='ArrowLeft')render(t-1);if(e.key==='ArrowRight')render(t+1)};
+show(data.sets[0]);
+</script></html>

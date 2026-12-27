@@ -1,0 +1,86 @@
+header{padding:0 14px;gap:10px;min-height:50px}
+header .page-nav{display:flex;align-self:stretch;margin-left:14px;gap:5px;overflow-x:auto;scrollbar-width:thin}
+.page-nav a{display:flex;align-items:center;white-space:nowrap;font-size:14px;color:#aab9cd;padding:12px 15px;border-bottom:2px solid transparent}
+.page-nav a[aria-current]{color:#9dcaff;border-color:#67a7ff;background:linear-gradient(transparent,#203452)}
+.page-nav a:hover{color:white}
+#board .grid{gap:12px;margin-top:6px}
+#board .grid section{height:clamp(580px,calc(100dvh - 182px),1150px)}
+[data-page=market] #board .grid section{height:clamp(570px,calc(100dvh - 265px),1080px)}
+body:not([data-page=market]) :is(#agenda,#marketOverview,#stats),
+body:not([data-page=themes]) #rotation,
+body:not([data-page=market],[data-page=screen],[data-page=study]) #watchStrip,
+body:not([data-page=themes],[data-page=market]) #roleLife,
+body:not([data-page=market]) #stagePath,
+body:not([data-page=market],[data-page=themes]) #chartMode,
+[data-page=positions] #board :is(.grid,#timeline,footer),
+[data-page=themes] #deskLeft, [data-page=themes] #localThemes,
+[data-page=study] .grid .left, [data-page=ladder] .grid .right{display:none!important}
+[data-page=themes] #board .grid{grid-template-columns:minmax(310px,23%) minmax(0,1fr) minmax(300px,22%)}
+[data-page=study] #board .grid{grid-template-columns:minmax(0,1fr) minmax(380px,30%)}
+[data-page=ladder] #board .grid{grid-template-columns:minmax(510px,40%) minmax(0,1fr)}
+[data-page=study] #studyPanel{margin:0;border:0;min-height:0;overflow:auto;scrollbar-width:thin;flex:1}
+.study-row{padding:0;gap:0}
+.study-reading{width:100%;padding:14px 16px 4px}
+.study-caption,.study-conclusion,.study-risk,.study-actions,.phase-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.study-caption b,.phase-heading b{font-size:15px}
+.study-conclusion{background:#1a2b41;padding:12px;margin:12px 0 6px;border-left:2px solid var(--blue)}
+.study-conclusion strong{font-size:17px;color:#a8d0ff}
+.study-check{display:grid;grid-template-columns:1.3fr .7fr 1fr 36px;gap:4px;padding:10px 0;border-bottom:1px solid #233143}
+.study-check i,.phase-row i{font-style:normal;text-align:right}
+.study-risk{margin:12px 0 20px;flex-wrap:wrap;color:var(--sub)}
+.study-history{max-height:clamp(150px,31vh,470px);margin-top:10px}
+.study-history button{display:grid;grid-template-columns:1.15fr .7fr 1fr 1fr;align-items:center}
+.study-reading p,.phase-list p{line-height:1.7}
+.study-actions{padding:8px 16px 12px;width:100%;justify-content:flex-start}
+.study-actions button:first-child{color:white;background:#235ca9}
+.study-form{background:#101924}
+.study-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.study-fields label{gap:5px}
+.study-fields small{grid-column:1/-1}
+.study-fields input{max-width:none}
+#studyPanel.editing .study-reading{display:none}
+#studyPanel.editing .study-actions{padding-top:14px}
+[data-page=study] #stockLegend:not(.rps-only):before{content:"起 首次突破　升 短窗升级　◆ 公式";color:#8ec4ff}
+.phase-heading{padding:16px 12px 10px}
+.phase-list details{padding:0 12px 12px}
+.phase-list summary{color:var(--blue);cursor:pointer}
+.phase-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 64px;align-items:center;text-align:left;padding:10px 12px;gap:4px}
+.phase-row>:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phase-row>:nth-child(2){text-align:center}
+.phase-row i{font-size:12px}
+.phase-row i+i:before{content:' → ';color:#677b94}
+.phase-row b,.phase-row>:last-child{text-align:right;font-size:12px}
+.phase-row small{margin-top:3px}
+.phase-labels,.ladder-top{background:#1d2837;color:var(--sub);font-size:12px}
+.scroll .phase-row.picked{background:#203958}
+#ladder .d-nav{justify-content:flex-start;gap:6px;padding:10px}
+#ladder select{flex:none;margin-left:auto}
+#ladder .ladder-grid{display:grid;align-items:center;grid-template-columns:minmax(85px,1fr) repeat(var(--days,5),minmax(42px,.75fr)) 42px 42px;text-align:center;font-size:12px;gap:4px;padding:8px 10px}
+.ladder-grid>:first-child{text-align:left;font-size:13px}
+.ladder-grid span:not(:first-child){padding:5px 0;font-size:12px}
+.ladder-grid .board-hit{color:#ff939b;background:#512834;border-radius:2px}
+#ladder summary{padding:4px 0 9px}
+.ladder-grid b:last-child{color:var(--gold)}
+#signals .study-open{color:var(--blue);margin-left:auto}
+#stockInfo{background:transparent;color:#8496ad}
+#watchStrip{max-height:72px;overflow:auto}
+@container(max-width:1170px){
+ header .page-nav{order:10;width:100%;margin:0}
+ .page-nav a{padding:8px 12px}
+ [data-page=themes] #board .grid{grid-template-columns:310px minmax(0,1fr)}
+ [data-page=themes] #board .right{grid-column:1/-1;height:460px}
+}
+@container(max-width:970px){
+ #board .grid .center{grid-column:1/-1;grid-row:1;height:600px}
+ #board .grid section{height:520px}
+ [data-page=themes] #board .grid{grid-template-columns:1fr 1fr}
+ [data-page=themes] #board .right{grid-column:auto}
+ [data-page=study] #board .grid,[data-page=ladder] #board .grid{grid-template-columns:minmax(0,1fr)}
+}
+@container(max-width:650px){
+ [data-page=themes] #board .grid{grid-template-columns:1fr}
+ #ladder{overflow:auto}
+ #ladder .ladder-grid,#ladder .d-list{min-width:460px}
+ .page-nav a{font-size:13px}
+ header{padding:8px}
+}

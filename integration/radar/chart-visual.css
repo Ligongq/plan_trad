@@ -1,0 +1,25 @@
+.chart-controls, .chart-states {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.chart-controls { border-block: 1px solid var(--edge); padding: 7px 0; margin-bottom: 7px; }
+.chart-controls .chart-options { display:flex; gap:2px; align-items:center; flex-wrap:wrap }
+.chart-controls button { color:inherit; padding: 4px 6px; border-radius:4px; }
+.chart-controls button[aria-pressed=true], .chart-controls button:hover {
+  background: #3561f215; color: var(--blue);
+}
+.chart-controls .chart-preset { margin-left:auto; }
+.chart-states { gap:5px 13px; font-variant-numeric:tabular-nums; }
+.chart-states span { display:inline-flex; gap:4px; align-items:baseline }
+.chart-states em { font-style:normal; font-size:11px; }
+.chart-states b { font-weight:600 }
+.chart-states .chart-warn { background:#eeac331e; color:#b87300; padding:0 3px; }
+.chart-states .chart-breach { background:#05a47e15; color:var(--green); padding:0 3px; }
+.chart-guide { color:var(--mute); font-size:11px; line-height:1.7; }
+.chart-guide summary { cursor:pointer; }
+.chart-guide p { padding:2px 0; color:inherit; font-size:12px; line-height:1.7 }
+.chart-states .chart-placeholder { color:var(--mute) }
